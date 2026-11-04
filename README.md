@@ -7,9 +7,6 @@ Copy both files to:
 2. Download the extension and all dependencies
 tce-load -w /mnt/mmcblk0p2/tce/optional/gmrender-resurrect.tcz
 
-This downloads the extension's dependencies recursively, including their dependencies.
-
-You do not need -wi here. The -w option downloads; -i installs.
 3. Install the extension
 tce-load -i /mnt/mmcblk0p2/tce/optional/gmrender-resurrect.tcz
 
