@@ -20,4 +20,4 @@ gmrender-resurrect.tcz
 9. Configure automatic startup
 Make sure /opt/bootlocal.sh starts the renderer after the system has initialized:
 
-/usr/local/bin/gmediarender -f "GDis DAC" --gstout-audiosink=alsasink --gstout-audiodevice=hw:0,0
+/usr/local/bin/gmediarender -f GDis DAC on $(hostname -I) --gstout-audiosink=alsasink --gstout-audiodevice=hw:0,0
