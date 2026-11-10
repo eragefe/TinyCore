@@ -1,0 +1,163 @@
+1. På Ubuntu – kontrollera arkivet
+Kör på Ubuntu:
+ls -lh ~/gmrender-tc17-complete-fixed.tar.gz
+
+Du ska se ungefär 31 MB.
+
+Vi behåller även originalarkivet:
+~/gmrender-tc17-complete.tar.gz
+
+Det är den ursprungliga versionen. Den modifierade versionen är:
+~/gmrender-tc17-complete-fixed.tar.gz
+
+Använd alltid den fixed-versionen för installationen.
+2. Kopiera arkivet från Ubuntu till Rock Pi
+Om SSH fungerar mellan Ubuntu och Rock Pi kan du använda scp.
+
+På Ubuntu, byt ROCKPI-IP mot Rock Pi:s IP-adress:
+scp ~/gmrender-tc17-complete-fixed.tar.gz tc@ROCKPI-IP:/home/tc/
+
+Exempel om Rock Pi har adressen 192.168.1.50:
+scp ~/gmrender-tc17-complete-fixed.tar.gz tc@192.168.1.50:/home/tc/
+
+Ange lösenordet för användaren tc om du blir tillfrågad.
+
+Kontrollera sedan på Rock Pi / TC17:
+ls -lh /home/tc/gmrender-tc17-complete-fixed.tar.gz
+
+Du ska se arkivet på ungefär 31 MB.
+3. Packa upp arkivet på Rock Pi
+Kör på TC17:
+cd /home/tc
+
+Packa upp:
+tar -xzf gmrender-tc17-complete-fixed.tar.gz
+
+Det skapar katalogen:
+/home/tc/gmrender-build/
+
+Den innehåller GMediaRender och alla Tiny Core-paket som behövs.
+4. Kopiera paketen till Tiny Cores extensions-katalog
+Tiny Core använder katalogen:
+/etc/sysconfig/tcedir/optional/
+
+Kör på TC17:
+sudo cp -av /home/tc/gmrender-build/*.tcz* /etc/sysconfig/tcedir/optional/
+
+Det kopierar både paketen och deras tillhörande .dep- och .md5.txt-filer.
+
+Exempel på viktiga filer:
+gmrender-resurrect.tcz
+gmrender-resurrect.tcz.dep
+glib-networking.tcz
+glib-networking.tcz.md5.txt
+gstreamer.tcz
+gst-plugins-good.tcz
+gst-plugins-bad.tcz
+gst-plugins-ugly.tcz
+
+5. Kontrollera paketens MD5-summor
+Detta gjorde vi för att säkerställa att paketen inte skadades vid överföringen.
+
+Kör på TC17:
+cd /etc/sysconfig/tcedir/optional
+
+Kontrollera alla paket:
+for f in *.tcz.md5.txt; do md5sum -c "$f" || break; done
+
+Alla ska visa:
+OK
+
+Vi har redan kört kontrollen på den aktuella installationen och samtliga paket passerade.
+6. Installera GMediaRender och alla beroenden
+Kör på TC17 som användaren tc, utan sudo:
+tce-load -i gmrender-resurrect
+
+Tiny Core läser beroendena från:
+gmrender-resurrect.tcz.dep
+
+och installerar paketen i rätt ordning.
+
+I vår installation laddades bland annat:
+- GStreamer
+- GStreamer good, bad och ugly
+- GLib och glib-networking
+- libsoup3
+- ALSA
+- FLAC
+- GMediaRender
+Vi fick till slut:
+gmrender-resurrect.tcz: OK
+
+7. Testa att GMediaRender fungerar
+Kör på TC17:
+gmediarender -f "Audio Injector Renderer"
+
+Vi har nu bekräftat att detta fungerar.
+
+För att avsluta testet använder du:
+Ctrl+C
+
+Om du vill använda den direkta ALSA-enheten hw:0,0, som tidigare, kan du starta den så här:
+gmediarender -f "Audio Injector Renderer" \
+  --gstout-audiosink=alsasink \
+  --gstout-audiodevice=hw:0,0
+
+GMediaRender använder GStreamer för ljudutmatningen, och dessa alternativ väljer ALSA som ljudutgång. GitHub
+8. Spara installationen så att den finns kvar efter omstart
+Det här är viktigt i Tiny Core.
+
+Tiny Core använder onboot.lst för att bestämma vilka extensions som ska laddas automatiskt vid uppstart.
+
+Öppna filen på TC17:
+sudo vi /etc/sysconfig/tcedir/onboot.lst
+
+Lägg till följande rad:
+gmrender-resurrect.tcz
+
+Spara filen.
+
+Du behöver bara lägga till huvudpaketet. Beroendena laddas automatiskt via dess .dep-fil.
+
+Kontrollera att raden finns:
+grep gmrender-resurrect /etc/sysconfig/tcedir/onboot.lst
+
+För att spara ändringarna i Tiny Core kan du också köra:
+filetool.sh -b
+
+9. Spara en extra kopia av allt
+Jag rekommenderar att vi behåller både det kompletta arkivet och den uppackade paketkatalogen.
+
+På TC17 har vi då:
+/home/tc/gmrender-tc17-complete-fixed.tar.gz
+/home/tc/gmrender-build/
+
+På Ubuntu behåller vi:
+~/gmrender-tc17-complete.tar.gz
+~/gmrender-tc17-complete-fixed.tar.gz
+
+Den modifierade versionen är den vi ska använda framöver.
+10. Installera på en annan Rock Pi
+På nästa Rock Pi behöver du i princip bara göra följande:
+1. Kopiera gmrender-tc17-complete-fixed.tar.gz till /home/tc/.
+2. Packa upp arkivet.
+3. Kopiera *.tcz* till /etc/sysconfig/tcedir/optional/.
+4. Kör tce-load -i gmrender-resurrect som tc.
+5. Lägg till gmrender-resurrect.tcz i onboot.lst.
+6. Starta GMediaRender och testa.
+Du behöver alltså inte bygga om GMediaRender eller dess beroenden på varje Rock Pi.
+Sammanfattning – de viktigaste kommandona
+Det här är den korta installationssekvensen för en ny Tiny Core 17-installation.
+
+På Rock Pi / TC17:
+cd /home/tc
+tar -xzf gmrender-tc17-complete-fixed.tar.gz
+sudo cp -av /home/tc/gmrender-build/*.tcz* /etc/sysconfig/tcedir/optional/
+cd /etc/sysconfig/tcedir/optional
+for f in *.tcz.md5.txt; do md5sum -c "$f" || break; done
+
+Sedan, som användaren tc:
+tce-load -i gmrender-resurrect
+
+Och testa:
+gmediarender -f "Audio Injector Renderer"
